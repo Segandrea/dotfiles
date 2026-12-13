@@ -1,0 +1,148 @@
+---
+# =============================================================================
+# Dotfiles Ansible Configuration — Variables
+# =============================================================================
+# Edit this file to customize hostname, repositories, packages, Flatpaks,
+# or which Stow packages get linked into $HOME.
+
+# Target user and paths (defaults to the non-root user running the playbook)
+target_user: "{{ lookup('env', 'USER') }}"
+target_user_home: "{{ lookup('env', 'HOME') }}"
+dotfiles_repo_dir: "{{ playbook_dir | dirname }}"
+dotfiles_stow_dir: "{{ dotfiles_repo_dir }}/stow"
+gnome_dconf_file: "{{ dotfiles_repo_dir }}/gnome/settings.ini"
+
+# System identity (override with: -e set_hostname=false or -e system_hostname=myhost)
+set_hostname: true
+system_hostname: "hornet"
+
+# DNF configuration (/etc/dnf/dnf.conf -> [main])
+dnf_config_options:
+  fastestmirror: "True"
+  max_parallel_downloads: "10"
+  defaultyes: "True"
+  keepcache: "True"
+  clean_requirements_on_remove: "True"
+  skip_if_unavailable: "True"
+
+# COPR repositories to enable
+copr_repos:
+  - atim/starship
+  - zeno/scrcpy
+
+# Enable Fyra Labs Terra repository
+enable_terra_repo: true
+
+# Multimedia & hardware video acceleration packages (Fedora + RPM Fusion)
+multimedia_groups:
+  - "@core"
+  - "@multimedia"
+  - "@sound-and-video"
+
+openh264_packages:
+  - openh264
+  - gstreamer1-plugin-openh264
+  - mozilla-openh264
+
+hw_accel_packages:
+  - ffmpeg-libs
+  - libva
+  - libva-utils
+  - mesa-va-drivers
+  # AMD freeworld drivers are intentionally omitted because they caused issues
+  # with JetBrains IntelliJ:
+  # - mesa-va-drivers-freeworld
+  # - mesa-va-drivers-freeworld.i686
+
+# Command-line tools installed via DNF
+dnf_cli_packages:
+  - bat
+  - calibre
+  - curl
+  - dconf
+  - fd-find
+  - fuse-libs
+  - fzf
+  - gcc
+  - git
+  - htop
+  - jq
+  - ncompress
+  - neovim
+  - nodejs
+  - npm
+  - openssh-clients
+  - openssl
+  - p7zip-plugins
+  - playerctl
+  - ripgrep
+  - scrcpy
+  - starship
+  - stow
+  - tealdeer
+  - tmux
+  - unrar
+  - unzip
+  - vim
+  - wl-clipboard
+  - zoxide
+
+# Desktop GUI applications installed via DNF
+dnf_gui_packages:
+  - alacritty
+  - kitty
+
+# Flatpak remote & applications
+flathub_url: "https://dl.flathub.org/repo/flathub.flatpakrepo"
+
+flatpak_apps:
+  - com.brave.Browser
+  - com.github.tchx84.Flatseal
+  - com.spotify.Client
+  - com.stremio.Stremio
+  - io.github.getnf.embellish
+  - it.mijorus.gearlever
+  - org.telegram.desktop
+
+# Extra toolchains / standalone CLIs
+install_rustup: true
+install_bitwarden_cli: true
+bitwarden_cli_url: "https://vault.bitwarden.com/download/?app=cli&platform=linux"
+bitwarden_cli_dest: "/usr/local/bin/bw"
+
+# GNOME packages, Flatpaks, and dconf restore
+gnome_dnf_packages:
+  - gnome-shell-extension-appindicator
+  - gnome-shell-extension-freon
+  - gnome-shell-extension-just-perfection
+  - gnome-shell-extension-pop-shell
+  - gnome-shell-extension-screen-autorotate
+  - gnome-tweaks
+  - lm_sensors
+
+gnome_flatpak_apps:
+  - com.mattjakeman.ExtensionManager
+  - org.gnome.Extensions
+
+restore_gnome_dconf: true
+
+# GNU Stow packages located under stow/
+# When stow_adopt_when_clean is true and stow/ has no uncommitted git changes,
+# existing files in $HOME (like Fedora's default ~/.bashrc) are adopted and then
+# replaced with the repository versions via `git checkout -- stow/`.
+stow_adopt_when_clean: true
+
+stow_packages:
+  - alacritty
+  - autostart
+  - bash
+  - fd
+  - gitconfig
+  - gtk
+  - ideavim
+  - nvim
+  - readline
+  - scripts
+  - starship
+  - tmux
+  - vim

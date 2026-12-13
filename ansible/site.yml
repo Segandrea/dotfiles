@@ -1,0 +1,56 @@
+---
+- name: Provision Fedora workstation and stow dotfiles
+  hosts: localhost
+  connection: local
+  gather_facts: true
+  become: false
+
+  pre_tasks:
+    - name: Verify supported operating system (Fedora)
+      ansible.builtin.assert:
+        that:
+          - ansible_facts['distribution'] == 'Fedora'
+        fail_msg: >-
+          This playbook currently targets Fedora Linux only
+          (detected: {{ ansible_facts['distribution'] }}).
+      tags:
+        - always
+
+    - name: Verify playbook is not executed directly as root
+      ansible.builtin.assert:
+        that:
+          - target_user != 'root'
+        fail_msg: >-
+          Run this playbook as your regular user (Ansible uses become/sudo
+          automatically only for tasks that require root privileges).
+      tags:
+        - always
+
+  roles:
+    - role: fedora_base
+      tags:
+        - fedora_base
+        - base
+    - role: packages
+      tags:
+        - packages
+    - role: dotfiles
+      tags:
+        - dotfiles
+        - stow
+    - role: gnome
+      tags:
+        - gnome
+
+  post_tasks:
+    - name: Post-installation reminders
+      ansible.builtin.debug:
+        msg:
+          - "Ansible provisioning complete!"
+          - "Reminders:"
+          - "  1. Enable OpenH264 plugin in Firefox settings if needed."
+          - "  2. Install the Hasklug Nerd Font (e.g. via Embellish)."
+          - "  3. Install JetBrains Toolbox from https://www.jetbrains.com/toolbox-app/ if needed."
+          - "  4. Import extras/vimium-options.json in your browser if needed."
+      tags:
+        - always

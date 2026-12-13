@@ -1,0 +1,56 @@
+---
+# Symlink configuration packages from stow/ into $HOME using GNU Stow.
+
+- name: Ensure GNU Stow is installed
+  become: true
+  ansible.builtin.dnf:
+    name: stow
+    state: present
+
+- name: Check git working tree status under stow/
+  ansible.builtin.command:
+    cmd: git status --porcelain -- stow/
+    chdir: "{{ dotfiles_repo_dir }}"
+  register: stow_git_status
+  changed_when: false
+
+- name: Warn if stow/ has uncommitted changes (skipping --adopt to protect local edits)
+  ansible.builtin.debug:
+    msg: >-
+      Uncommitted changes detected under stow/. Running stow without --adopt
+      so local edits are preserved.
+  when:
+    - stow_adopt_when_clean | bool
+    - stow_git_status.stdout | length > 0
+
+- name: Stow dotfiles packages (adopting pre-existing files when stow/ is clean)
+  ansible.builtin.command:
+    argv: "{{ ['stow', '--verbose=1', '--dir=' + dotfiles_stow_dir, '--target=' + target_user_home, '--restow', '--adopt'] + stow_packages }}"
+  register: stow_adopt_result
+  changed_when: >-
+    'LINK:' in stow_adopt_result.stderr or
+    'UNLINK:' in stow_adopt_result.stderr
+  when:
+    - stow_adopt_when_clean | bool
+    - stow_git_status.stdout | length == 0
+
+- name: Restore repository versions over any adopted default files
+  ansible.builtin.command:
+    cmd: git checkout -- stow/
+    chdir: "{{ dotfiles_repo_dir }}"
+  register: git_restore_result
+  changed_when: false
+  when:
+    - stow_adopt_when_clean | bool
+    - stow_git_status.stdout | length == 0
+
+- name: Stow dotfiles packages (without --adopt)
+  ansible.builtin.command:
+    argv: "{{ ['stow', '--verbose=1', '--dir=' + dotfiles_stow_dir, '--target=' + target_user_home, '--restow'] + stow_packages }}"
+  register: stow_plain_result
+  changed_when: >-
+    'LINK:' in stow_plain_result.stderr or
+    'UNLINK:' in stow_plain_result.stderr
+  when: >-
+    (not (stow_adopt_when_clean | bool)) or
+    (stow_git_status.stdout | length > 0)

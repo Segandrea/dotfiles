@@ -1,0 +1,46 @@
+---
+# GNOME extensions, Flatpaks, and dconf configuration restore.
+
+- name: Install GNOME Shell extensions and tools via DNF
+  become: true
+  ansible.builtin.dnf:
+    name: "{{ gnome_dnf_packages }}"
+    state: present
+
+- name: Ensure Flathub remote is configured for GNOME Flatpaks
+  become: true
+  community.general.flatpak_remote:
+    name: flathub
+    flatpakrepo_url: "{{ flathub_url }}"
+    method: system
+    state: present
+
+- name: Install GNOME Flatpak applications
+  become: true
+  community.general.flatpak:
+    name: "{{ gnome_flatpak_apps }}"
+    remote: flathub
+    method: system
+    state: present
+
+- name: Check if GNOME dconf settings file exists
+  ansible.builtin.stat:
+    path: "{{ gnome_dconf_file }}"
+  register: gnome_dconf_stat
+  when: restore_gnome_dconf | bool
+
+- name: Restore GNOME dconf configuration
+  ansible.builtin.shell:
+    cmd: >-
+      if [ -n "${DBUS_SESSION_BUS_ADDRESS:-}" ]; then
+        dconf load / < "{{ gnome_dconf_file }}"
+      elif command -v dbus-run-session >/dev/null 2>&1; then
+        dbus-run-session -- dconf load / < "{{ gnome_dconf_file }}"
+      else
+        echo "No D-Bus session available; skipping dconf load" >&2
+        exit 0
+      fi
+  changed_when: true
+  when:
+    - restore_gnome_dconf | bool
+    - gnome_dconf_stat.stat.exists

@@ -1,0 +1,10 @@
+# Keep scripts/ and autostart/ ignore rules active after moving packages into stow/
+# (Root .gitignore is intentionally left untouched; **/tmux/plugins/ and **/fonts/*
+# already match recursively from the repository root.)
+
+# Do not save binaries, just save my scripts
+scripts/.local/bin/*
+!scripts/.local/bin/scripts
+
+# Do not save toolbox as it isn't autoinstalled
+autostart/.config/autostart/jetbrains-toolbox.desktop

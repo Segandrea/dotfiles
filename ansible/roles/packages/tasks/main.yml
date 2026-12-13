@@ -1,0 +1,95 @@
+---
+# Third-party repos, DNF CLI/GUI packages, Flatpak apps, Rustup, and Bitwarden CLI.
+
+- name: Enable COPR repositories
+  become: true
+  community.general.copr:
+    name: "{{ item }}"
+    state: enabled
+  loop: "{{ copr_repos }}"
+
+- name: Check if Terra repository package is installed
+  ansible.builtin.command:
+    cmd: rpm -q terra-release
+  register: terra_release_check
+  changed_when: false
+  failed_when: false
+  when: enable_terra_repo | bool
+
+- name: Enable Fyra Labs Terra repository
+  become: true
+  ansible.builtin.command:
+    cmd: >-
+      dnf install -y --nogpgcheck
+      --repofrompath "terra,https://repos.fyralabs.com/terra{{ ansible_facts['distribution_major_version'] }}"
+      terra-release
+  when:
+    - enable_terra_repo | bool
+    - terra_release_check.rc != 0
+  changed_when: true
+
+- name: Install CLI and GUI packages via DNF
+  become: true
+  ansible.builtin.dnf:
+    name: "{{ dnf_cli_packages + dnf_gui_packages }}"
+    state: present
+    update_cache: true
+
+- name: Ensure Flathub remote is configured
+  become: true
+  community.general.flatpak_remote:
+    name: flathub
+    flatpakrepo_url: "{{ flathub_url }}"
+    method: system
+    state: present
+
+- name: Install Flatpak applications from Flathub
+  become: true
+  community.general.flatpak:
+    name: "{{ flatpak_apps }}"
+    remote: flathub
+    method: system
+    state: present
+
+- name: Install Rust toolchain via rustup
+  ansible.builtin.shell:
+    cmd: curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --no-modify-path
+    creates: "{{ target_user_home }}/.cargo/bin/rustup"
+  when: install_rustup | bool
+
+- name: Check if Bitwarden CLI (bw) is already installed
+  ansible.builtin.stat:
+    path: "{{ bitwarden_cli_dest }}"
+  register: bw_cli_stat
+  when: install_bitwarden_cli | bool
+
+- name: Install official Bitwarden CLI (bw)
+  when:
+    - install_bitwarden_cli | bool
+    - not bw_cli_stat.stat.exists
+  block:
+    - name: Download Bitwarden CLI Linux archive
+      ansible.builtin.get_url:
+        url: "{{ bitwarden_cli_url }}"
+        dest: /tmp/bw-cli.zip
+        mode: "0644"
+
+    - name: Extract Bitwarden CLI binary
+      become: true
+      ansible.builtin.unarchive:
+        src: /tmp/bw-cli.zip
+        dest: "{{ bitwarden_cli_dest | dirname }}"
+        remote_src: true
+
+    - name: Ensure Bitwarden CLI binary is executable
+      become: true
+      ansible.builtin.file:
+        path: "{{ bitwarden_cli_dest }}"
+        mode: "0755"
+        owner: root
+        group: root
+
+    - name: Remove temporary Bitwarden CLI archive
+      ansible.builtin.file:
+        path: /tmp/bw-cli.zip
+        state: absent

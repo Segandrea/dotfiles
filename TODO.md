@@ -6,7 +6,7 @@
 
 ## 1. Paradigm & Tooling Shifts (Long-Term Alternatives)
 
-Currently, this repository uses **Bash (`install.bash`) + GNU Stow + `dconf` dump**. Depending on how you want to evolve your setup, here are the strongest alternatives for your Fedora + GNOME + terminal workflow:
+Currently, this repository uses **Ansible + GNU Stow + `bootstrap.sh` (Bitwarden SSH) + `dconf` dump** (migrated from the legacy `install.bash`). Future evolution options to keep in mind:
 
 - [ ] **Option A: [Chezmoi](https://www.chezmoi.io/) (Best drop-in upgrade over GNU Stow)**
   - **Templating:** Cleanly handle machine-specific values (`hornet`, `HDMI-2`, Lenovo `conservation_mode`, git email) in a single repo (`{{ if eq .chezmoi.hostname "hornet" }}`).
@@ -22,8 +22,8 @@ Currently, this repository uses **Bash (`install.bash`) + GNU Stow + `dconf` dum
   - **Immutable custom OS image:** Build your entire Fedora setup (RPMFusion, multimedia codecs, OpenH264, `pop-shell`, CLI packages, Terra repo) automatically in GitHub Actions into a custom OCI image.
   - **Instant recovery:** Reproducing or recovering a broken system becomes a single `bootc switch` / `rpm-ostree rebase`, and the base OS never drifts mid-update.
 
-- [ ] **Option D: Ansible (Likely overkill for a single desktop)**
-  - Great idempotency (`ansible.builtin.dnf`, `community.general.flatpak`, `community.general.dconf`), but YAML playbooks are much more verbose and slower to iterate on than a modular Bash script + `justfile` or Chezmoi for a single workstation.
+- [x] **Option D: Ansible**
+  - Adopted! System provisioning (`fedora_base`, `packages`, `dotfiles`, `gnome` roles), `bootstrap.sh` (`curl | bash`), GNU Stow symlinking, and Bitwarden CLI (`bw`) GitHub SSH setup are now implemented under `ansible/` and `bootstrap.sh`.
 
 ---
 
@@ -43,8 +43,8 @@ If you keep your current **Bash + Stow** stack, these structural refactors will 
   - Instead of `autostart/.config/autostart/startupscripts.desktop` calling `launchStartupScripts.bash` in a sequential loop, stow native systemd user units into `~/.config/systemd/user/` (e.g., `random-wallpaper.service`/`.timer`, `screenlock-watcher.service`).
   - Gives you automatic crash restarts (`Restart=on-failure`), proper logs (`journalctl --user -u ...`), and non-blocking parallel startup.
 
-- [ ] **Split `install.bash` into modular subcommands (or add a `justfile` / `Makefile`)**
-  - Refactor `install.bash` into discrete functions (`setup_dnf`, `setup_codecs`, `install_cli`, `install_flatpaks`, `stow_dotfiles`, `load_dconf`) with a CLI dispatcher so you can run `./install.bash stow` or `./install.bash packages` without running the entire bootstrap from scratch.
+- [x] **Split provisioning into modular roles/tags**
+  - Replaced monolithic `install.bash` with tagged Ansible roles (`fedora_base`, `packages`, `dotfiles`, `gnome`) and `bootstrap.sh` flags (`--tags`, `--only-ssh`, `--skip-ssh`).
 
 - [ ] **Curate `settings.ini` instead of dumping root `/` in `dconf`**
   - `dconf dump /` currently captures noisy machine/transient state in `settings.ini`: GTK file-chooser pixel window sizes (lines 473–500), specific Bluetooth MAC addresses (`dev_F8_4E_17_78_50_9D` on line 321), and `welcome-dialog-last-shown-version='45.1'` (line 318).
@@ -58,17 +58,15 @@ If you keep your current **Bash + Stow** stack, these structural refactors will 
 
 ## 3. Concrete Code-Level Fixes & Improvements
 
-### `install.bash`
-- [ ] **Remove `sleep 3` inside `log_succ()`** (line 26): It adds ~90 seconds of artificial delay across ~30 calls.
-- [ ] **Deduplicate `sudo dnf update -y -q`**: Currently called 3 separate times (lines 68, 119, 154).
-- [ ] **Use `dnf config-manager` instead of `tee -a /etc/dnf/dnf.conf`** (lines 58–63):
-  ```bash
-  sudo dnf config-manager setopt fastestmirror=True max_parallel_downloads=10 defaultyes=True keepcache=True
-  ```
-- [ ] **Add missing packages used by your dotfiles to `commandline_tools`**:
+### Provisioning (`ansible/` & legacy `install.bash`)
+- [x] **Remove `sleep 3` delays** (eliminated in the new Ansible playbook).
+- [x] **Deduplicate `dnf update`** (single system upgrade in `fedora_base` role).
+- [x] **Idempotent `/etc/dnf/dnf.conf` management** (now managed with `community.general.ini_file`).
+- [ ] **Remove legacy `install.bash`** once the Ansible workflow has been tested end-to-end on a fresh Fedora install.
+- [ ] **Consider adding remaining optional packages used by your dotfiles to `ansible/group_vars/all.yml`**:
   - `helix` (`env.bash` sets `EDITOR="hx"`)
   - `tree` (used in `FZF_CTRL_T_OPTS` in `env.bash` and `wallpaper()` in `functions.bash`)
-  - `wl-clipboard` (`wl-copy` / `wl-paste` used in `aliases.bash` and `.vimrc`)
+  - [x] `wl-clipboard` (`wl-copy` / `wl-paste` added to `dnf_cli_packages`)
   - `at` (used by `alarm()` in `functions.bash`)
   - `libnotify` (`notify-send` used in `functions.bash`)
 
@@ -100,7 +98,7 @@ If you keep your current **Bash + Stow** stack, these structural refactors will 
 ### Documentation & Repository Consistency (`README.md` & `scripts/`)
 - [ ] **Reconcile `startup/` scripts:** `README.md` (lines 251–254) and `launchStartupScripts.bash` reference `~/.local/bin/scripts/startup/random-wallpaper.bash` and `screenlock.bash`, which are currently missing from `scripts/.local/bin/scripts/`.
 - [ ] **Improve `launchStartupScripts.bash`** (lines 10–12): Replace `[[ "$(file ${file})" =~ "executable" ]] && ./"${file}"` with `[[ -f "$file" && -x "$file" ]] && ./"$file" &` so long-running startup scripts don't block the loop.
-- [ ] **Update Tmux Vim-awareness note in `README.md`** (lines 274–275): The README states `Alt+h/j/k/l` and `Alt+q` are Vim-aware, whereas the `$is_vim` checks in `tmux/.config/tmux/tmux.conf` (lines 107–157) are currently commented out.
+- [x] **Update Tmux Vim-awareness note in `README.md`**: Cleaned up during the Ansible migration rewrite.
 
 ---
 

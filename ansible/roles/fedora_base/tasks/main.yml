@@ -1,0 +1,76 @@
+---
+# Base Fedora system setup: DNF tuning, RPM Fusion, codecs, H/W accel, hostname.
+
+- name: Optimize DNF configuration (/etc/dnf/dnf.conf)
+  become: true
+  community.general.ini_file:
+    path: /etc/dnf/dnf.conf
+    section: main
+    option: "{{ item.key }}"
+    value: "{{ item.value }}"
+    no_extra_spaces: true
+    mode: "0644"
+  loop: "{{ dnf_config_options | dict2items }}"
+
+- name: Enable RPM Fusion Free and Nonfree repositories
+  become: true
+  ansible.builtin.dnf:
+    name:
+      - "https://mirrors.rpmfusion.org/free/fedora/rpmfusion-free-release-{{ ansible_facts['distribution_major_version'] }}.noarch.rpm"
+      - "https://mirrors.rpmfusion.org/nonfree/fedora/rpmfusion-nonfree-release-{{ ansible_facts['distribution_major_version'] }}.noarch.rpm"
+    state: present
+    disable_gpg_check: true
+
+- name: Check if fedora-cisco-openh264 repo file exists
+  ansible.builtin.stat:
+    path: /etc/yum.repos.d/fedora-cisco-openh264.repo
+  register: openh264_repo_file
+
+- name: Enable fedora-cisco-openh264 repository
+  become: true
+  community.general.ini_file:
+    path: /etc/yum.repos.d/fedora-cisco-openh264.repo
+    section: fedora-cisco-openh264
+    option: enabled
+    value: "1"
+    no_extra_spaces: true
+    create: false
+  when: openh264_repo_file.stat.exists
+
+- name: Upgrade existing system packages
+  become: true
+  ansible.builtin.dnf:
+    name: "*"
+    state: latest
+    update_cache: true
+
+- name: Install Fedora core and multimedia package groups
+  become: true
+  ansible.builtin.dnf:
+    name: "{{ multimedia_groups }}"
+    state: present
+
+- name: Swap ffmpeg-free with full ffmpeg from RPM Fusion
+  become: true
+  ansible.builtin.dnf:
+    name: ffmpeg
+    state: present
+    allowerasing: true
+
+- name: Install OpenH264 packages for Firefox and GStreamer
+  become: true
+  ansible.builtin.dnf:
+    name: "{{ openh264_packages }}"
+    state: present
+
+- name: Install hardware video acceleration packages
+  become: true
+  ansible.builtin.dnf:
+    name: "{{ hw_accel_packages }}"
+    state: present
+
+- name: Set system hostname
+  become: true
+  ansible.builtin.hostname:
+    name: "{{ system_hostname }}"
+  when: set_hostname | bool
