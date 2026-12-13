@@ -41,6 +41,10 @@
     - role: gnome
       tags:
         - gnome
+    - role: hyprland
+      tags:
+        - hyprland
+        - noctalia
 
   post_tasks:
     - name: Post-installation reminders

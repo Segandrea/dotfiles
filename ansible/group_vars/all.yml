@@ -126,6 +126,19 @@ gnome_flatpak_apps:
 
 restore_gnome_dconf: true
 
+# Hyprland + Noctalia v5 desktop environment (coexists with GNOME in GDM)
+install_hyprland: true
+hyprland_copr_repo: "lionheartp/Hyprland"
+
+hyprland_packages:
+  - hyprland
+  - noctalia        # Stable Noctalia v5 (or use `noctalia-git` for git snapshots)
+  - xdg-desktop-portal-hyprland
+  - hyprpolkitagent
+  - grim
+  - slurp
+  - brightnessctl
+
 # GNU Stow packages located under stow/
 # When stow_adopt_when_clean is true and stow/ has no uncommitted git changes,
 # existing files in $HOME (like Fedora's default ~/.bashrc) are adopted and then
@@ -139,6 +152,7 @@ stow_packages:
   - fd
   - gitconfig
   - gtk
+  - hypr
   - ideavim
   - nvim
   - readline

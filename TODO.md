@@ -58,11 +58,22 @@ If you keep your current **Bash + Stow** stack, these structural refactors will 
 
 ## 3. Concrete Code-Level Fixes & Improvements
 
-### Provisioning (`ansible/` & legacy `install.bash`)
+### Provisioning (`ansible/`, `bootstrap.sh`, & legacy `install.bash`)
 - [x] **Remove `sleep 3` delays** (eliminated in the new Ansible playbook).
 - [x] **Deduplicate `dnf update`** (single system upgrade in `fedora_base` role).
 - [x] **Idempotent `/etc/dnf/dnf.conf` management** (now managed with `community.general.ini_file`).
 - [ ] **Remove legacy `install.bash`** once the Ansible workflow has been tested end-to-end on a fresh Fedora install.
+- [ ] **Replace remaining `command`/`shell` tasks in Ansible with native modules**:
+  - Use `ansible.builtin.package_facts` + `ansible.builtin.yum_repository` for Terra repo instead of `rpm -q` + `dnf --repofrompath`.
+  - Install Fedora's signed `rustup` RPM via `dnf` instead of `curl | sh` (only running `rustup-init -y --no-modify-path` with `creates:`).
+  - Use `ansible.builtin.find` + `stat` (with inode check) + `copy` + `file` to back up conflicting `$HOME` files instead of `stow --adopt && git checkout`.
+- [ ] **Auto-install Hasklug Nerd Font via Ansible**: Download the official Nerd Fonts `Hasklig.tar.xz` release into `~/.local/share/fonts/Hasklug/` using `ansible.builtin.unarchive` so you don't need to install it manually via Embellish.
+- [ ] **Curate GNOME settings and migrate to `community.general.dconf`**: Replace the 500-line `gnome/settings.ini` dump with ~20–30 intentional keys in `ansible/group_vars/all.yml` applied via `community.general.dconf` for true key-level idempotency.
+- [ ] **Pre-install Tmux TPM via `ansible.builtin.git`**: Clone `tmux-plugins/tpm` directly in Ansible so Tmux plugins are ready immediately on first launch.
+- [ ] **Add GitHub Actions CI (`ansible-lint`, `yamllint`, `shellcheck`) + Podman test**: Lint `bootstrap.sh`, Ansible playbooks, and Neovim Lua on every push, and smoke-test the playbook against a clean `fedora:latest` container.
+- [ ] **Add multi-machine profiles (`ansible/host_vars/`)**: Split laptop vs desktop/VM settings (`system_hostname`, AMD/Intel/NVIDIA `hw_accel_packages`, Lenovo `battery-care`).
+- [ ] **Bitwarden CLI hardening / SSH agent option**: Pin & checksum-verify the downloaded `bw` binary from GitHub releases, or evaluate Bitwarden Desktop's built-in SSH agent (`SSH_AUTH_SOCK`) so private keys don't need to live unencrypted on disk.
+- [ ] **Neovim Phase 2 polish**: Commit `stow/nvim/.config/nvim/lazy-lock.json` after first run for reproducible plugins, and consider adding `conform.nvim` (format-on-save) + formatters/linters (`stylua`, `shfmt`, `ruff`).
 - [ ] **Consider adding remaining optional packages used by your dotfiles to `ansible/group_vars/all.yml`**:
   - `helix` (`env.bash` sets `EDITOR="hx"`)
   - `tree` (used in `FZF_CTRL_T_OPTS` in `env.bash` and `wallpaper()` in `functions.bash`)
@@ -102,23 +113,20 @@ If you keep your current **Bash + Stow** stack, these structural refactors will 
 
 ---
 
-## 4. Hyprland + Quickshell Migration Plan (Keeping GNOME as Backup)
+## 4. Hyprland + Noctalia v5 Migration Plan (Keeping GNOME as Backup)
 
-Transitioning to **Hyprland** as the primary environment while keeping **GNOME** intact as a backup in GDM.
+Transitioning to **Hyprland** + **Noctalia v5** while keeping **GNOME** intact as a backup in GDM.
 
-### A. Shell & Settings Strategy (Noctalia or Custom Quickshell)
-- [ ] **Install Quickshell on Fedora**:
-  - Enable the COPR in `install.bash`:
-    ```bash
-    sudo dnf copr enable -y -q errornointernet/quickshell
-    sudo dnf install -y -q quickshell
-    ```
-- [ ] **Choose or build the Quickshell configuration (`quickshell/.config/quickshell/`)**:
-  - **Option 1: [Noctalia](https://noctalia.dev/)** — Use Noctalia's Quickshell suite for a ready-made bar, notification center, quick settings/control center, OSD, and launcher.
-  - **Option 2: Custom Quickshell from scratch** — Create a `quickshell/` Stow package (`quickshell/.config/quickshell/shell.qml`) styled around **Dracula** (`#282a36`, `#bd93f9`, `#6272a4`) with a GNOME-like top bar (workspaces on the left, clock/calendar/notifications in the center, Quick Settings pill on the right) and integrated control panels.
+### A. Shell & Settings Strategy (Noctalia v5)
+- [x] **Install Hyprland & Noctalia v5 on Fedora via Ansible**:
+  - Added the `hyprland` role (`ansible/roles/hyprland/tasks/main.yml`) enabling `lionheartp/Hyprland` COPR and installing `hyprland`, `noctalia` (v5), `xdg-desktop-portal-hyprland`, `hyprpolkitagent`, `grim`, `slurp`, and `brightnessctl`.
+- [ ] **Stow Noctalia v5 configuration once customized**:
+  - After running Noctalia v5's first-launch Setup Wizard and customizing your bar/theme/widgets, move `~/.config/noctalia/` into `stow/noctalia/.config/noctalia/` and add `noctalia` to `stow_packages` in `ansible/group_vars/all.yml`.
+- [ ] **Optional: migrate `hyprland.conf` to Hyprland's Lua config (`hyprland.lua`)**:
+  - Noctalia v5 supports both classic `hyprland.conf` and `hyprland.lua`; once stabilized, decide whether to keep `hyprland.conf` or switch to Lua.
 - [ ] **Settings GUI fallback**:
-  - Rely on Noctalia / custom Quickshell panels for daily toggles (Wi-Fi, Bluetooth, audio, brightness, power profiles, wallpaper).
-  - Keep `env XDG_CURRENT_DESKTOP=GNOME gnome-control-center` bound (e.g., `SUPER + I`) for deeper system settings (Printers, Network/VPN profiles, Online Accounts) and `nwg-displays` for visual monitor layout tweaks if needed.
+  - Rely on Noctalia v5 panels (`noctalia msg panel-toggle control-center` / `settings-toggle`) for daily toggles (Wi-Fi, Bluetooth, audio, brightness, power profiles, wallpaper).
+  - Keep `env XDG_CURRENT_DESKTOP=GNOME gnome-control-center` accessible for deeper system settings (Printers, Network/VPN profiles, Online Accounts) and consider adding `nwg-displays` for visual monitor layout tweaks.
 
 ### B. Autostart & Background Tasks: Why `systemd --user` Beats `cron` and `.desktop` Files
 > **Why `systemd --user` instead of `cron`:**
@@ -126,11 +134,8 @@ Transitioning to **Hyprland** as the primary environment while keeping **GNOME**
 >
 > By contrast, **`systemd --user` services and `.timer` units** tied to `graphical-session.target` automatically inherit your Wayland/Hyprland session variables, start when you log in, stop cleanly when you log out, restart automatically on crash (`Restart=on-failure`), and log everything to `journalctl --user`.
 
-- [ ] **Export Wayland/Hyprland environment to `systemd --user` on login**:
-  - Either launch Hyprland via **[uwsm](https://github.com/Vladimir-csp/uwsm)** (Universal Wayland Session Manager, recommended by Hyprland for native `systemd --user` integration) or put this at the top of `hyprland.conf`:
-    ```ini
-    exec-once = dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP HYPRLAND_INSTANCE_SIGNATURE
-    ```
+- [x] **Export Wayland/Hyprland environment to `systemd --user` on login**:
+  - Added `exec-once = dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP HYPRLAND_INSTANCE_SIGNATURE` to `stow/hypr/.config/hypr/hyprland.conf`. (Optionally evaluate **[uwsm](https://github.com/Vladimir-csp/uwsm)** later.)
 - [ ] **Create a `systemd/` Stow package (`systemd/.config/systemd/user/`)** to replace `autostart/` and `launchStartupScripts.bash`:
   - `quickshell.service` — Runs `quickshell` (or Noctalia) with `PartOf=graphical-session.target` and `Restart=on-failure`.
   - `swww.service` (or `hyprpaper.service`) — Runs the wallpaper daemon.
@@ -142,61 +147,20 @@ Transitioning to **Hyprland** as the primary environment while keeping **GNOME**
   - Add `ConditionEnvironment=XDG_CURRENT_DESKTOP=Hyprland` under `[Unit]` in services that should only run in Hyprland (like `quickshell.service`, `hypridle.service`, and `swww.service`).
 
 ### C. Adapting Existing Dotfiles for Dual GNOME / Hyprland Support
-- [ ] **`install.bash`**:
-  - Keep all existing GNOME packages and `dconf load` intact for the backup session.
-  - Add a `hyprland_pkgs` array:
-    ```bash
-    declare -a hyprland_pkgs=(
-        hyprland
-        hyprlock
-        hypridle
-        swww
-        xdg-desktop-portal-hyprland
-        polkit-gnome
-        wl-clipboard
-        grim
-        slurp
-        swappy
-        brightnessctl
-        pamixer
-        nwg-displays
-    )
-    ```
-  - Add `"hypr/"`, `"quickshell/"`, and `"systemd/"` to `dir2link`.
-- [ ] **`bash/.config/bash/aliases.bash`**:
-  - Make `lockscreen` (line 82) desktop-aware so it works in both Hyprland and GNOME:
-    ```bash
-    if [[ "$XDG_CURRENT_DESKTOP" == *Hyprland* ]]; then
-        alias lockscreen='loginctl lock-session' # or: hyprlock
-    else
-        alias lockscreen='dbus-send --type=method_call --dest=org.gnome.ScreenSaver /org/gnome/ScreenSaver org.gnome.ScreenSaver.Lock'
-    fi
-    ```
-  - Replace the X11-only `huion2screen` alias (line 70) with a native `device` block in `hyprland.conf` mapping the tablet to `HDMI-A-2`.
-- [ ] **`bash/.config/bash/functions.bash`**:
-  - Update `wallpaper()` (line 277) and `random_wallpaper()` (line 97) to apply the chosen image via `swww img "$target"` (or Noctalia/Quickshell IPC) when running under Hyprland, while still updating `gsettings` so GNOME stays in sync.
-- [ ] **XDG Desktop Portal coexistence (`hypr/.config/xdg-desktop-portal/hyprland-portals.conf`)**:
-  - Prevent conflicts between `xdg-desktop-portal-gnome` and `xdg-desktop-portal-hyprland`:
-    ```ini
-    [preferred]
-    default=hyprland;gtk
-    org.freedesktop.impl.portal.FileChooser=gtk
-    ```
+- [x] **Ansible provisioning for Hyprland + Noctalia v5**:
+  - Kept all GNOME packages and `dconf load` intact for the backup session, added the `hyprland` Ansible role and `hypr` Stow package.
+- [ ] **Configure Huion tablet mapping in `stow/hypr/.config/hypr/hyprland.conf`**:
+  - Replace the X11-only `huion2screen` alias with a Hyprland `device` block mapping the tablet (`256c:006d`, Samsung `C27F390` from `gnome/settings.ini`) to its Wayland monitor output.
+- [ ] **Add screenshot keybindings (`grim` + `slurp` + `wl-copy`)** in `stow/hypr/.config/hypr/hyprland.conf` (and optionally install `swappy` or `satty` for annotations).
+- [ ] **`stow/bash/.config/bash/aliases.bash`**:
+  - Make `lockscreen` desktop-aware so it works in both Hyprland (`noctalia msg session lock`) and GNOME (`dbus-send ...`).
+- [ ] **`stow/bash/.config/bash/functions.bash`**:
+  - Update `wallpaper()` and `random_wallpaper()` to work under Hyprland/Noctalia v5 while still keeping GNOME `gsettings` in sync.
+- [x] **XDG Desktop Portal coexistence (`stow/hypr/.config/xdg-desktop-portal/hyprland-portals.conf`)**:
+  - Added to the `hypr` Stow package to prevent conflicts between `xdg-desktop-portal-gnome` and `xdg-desktop-portal-hyprland`.
 
-### D. Porting GNOME + Pop Shell Config (`settings.ini`) to `hypr/.config/hypr/hyprland.conf`
-- [ ] **Input & Keyboard Layouts**: Port `kb_layout = us,it` and `kb_options = compose:ralt` (from `settings.ini` lines 24–27).
-- [ ] **Dracula Look & Feel**:
-  - `gaps_in = 1`, `gaps_out = 1`, `col.active_border = rgb(6272a4)`, `rounding = 15` (from Pop Shell / Rounded Window Corners in `settings.ini`).
-  - `dim_inactive = true`, `dim_strength = 0.4` (replacing the `dim-background-windows` GNOME extension).
-- [ ] **Window Management Keybindings** (matching Pop Shell in `settings.ini` lines 398–421):
-  - `SUPER + h/j/k/l` -> `movefocus, l/d/u/r`
-  - `SUPER + ALT + h/j/k/l` -> `movewindow, l/d/u/r`
-  - `SUPER + SHIFT + Left/Down/Up/Right` -> `movewindow, mon:l/d/u/r`
-  - `SUPER + /` -> Toggle Quickshell / Noctalia app launcher
-  - `SUPER + v` -> Toggle Quickshell / Noctalia notification center
-- [ ] **Workspace Auto-Assignment Rules** (matching `auto-move-windows` in `settings.ini` line 324):
-  - Workspace 1: `brave-browser`, `google-chrome`, `firefox`
-  - Workspace 2: `obsidian`, `com.github.xournalpp.xournalpp`
-  - Workspace 3: `jetbrains-studio`, `jetbrains-idea-ce`
-  - Workspace 4: `org.telegram.desktop`
-  - Workspace 5: `Spotify`
+### D. Porting GNOME + Pop Shell Config (`gnome/settings.ini`) to `stow/hypr/.config/hypr/hyprland.conf`
+- [x] **Input & Keyboard Layouts**: Ported `kb_layout = us,it`, `kb_options = compose:ralt`, touchpad settings, and `SUPER + i` / `SUPER + SHIFT + i` layout switching.
+- [x] **Dracula Look & Feel**: Ported `gaps_in = 1`, `gaps_out = 1`, `col.active_border = rgb(6272a4)`, `rounding = 15`, `dim_inactive = true`, `dim_strength = 0.43`, and `SUPER + d` dimming toggle.
+- [x] **Window Management & Media Keybindings**: Ported all GNOME + Pop Shell focus/move/monitor/workspace/close/maximize/Spotify/Pomodoro/lockscreen/Noctalia v5 bindings.
+- [x] **Workspace Auto-Assignment Rules**: Ported workspaces 1–5 from `auto-move-windows` using modern Hyprland `windowrule = match:class ..., workspace N` syntax.
