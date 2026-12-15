@@ -2,6 +2,8 @@
 
 Declarative Fedora workstation provisioning powered by Ansible.
 
+> **New to Ansible?** Read the beginner-friendly walkthrough in [`docs/ansible.md`](../docs/ansible.md) for a line-by-line explanation of `ansible.cfg`, `inventory.ini`, `site.yml`, and core Ansible concepts.
+
 ## Structure
 
 ```

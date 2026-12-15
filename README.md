@@ -34,6 +34,7 @@ Each section directory has its own `README.md` with full details:
 | [`stow/`](stow/README.md)         | 17 GNU Stow packages (`alacritty`, `autostart`, `bash`, `fd`, `gitconfig`, `gtk`, `hypr`, `ideavim`, `kitty`, `noctalia`, `nwg-displays`, `nvim`, `readline`, `scripts`, `starship`, `tmux`, `vim`) |
 | [`gnome/`](gnome/README.md)       | GNOME `dconf` settings dump (`settings.ini`)                          |
 | [`extras/`](extras/README.md)     | Non-stowed backups (`vimium-options.json`)                            |
+| [`docs/`](docs/ansible.md)        | Beginner-friendly deep-dive guides & memory refreshers (`ansible.md`, ...) |
 | [`install.bash`](install.bash)    | Legacy Bash installer (kept untouched for reference)                  |
 | [`TODO.md`](TODO.md)              | Roadmap and future improvements                                       |
 
