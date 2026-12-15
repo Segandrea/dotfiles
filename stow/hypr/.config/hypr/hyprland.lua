@@ -6,14 +6,10 @@
 -- memory.
 
 -- -----------------------------------------------------------------------------
--- Monitors
+-- Monitors & Workspace-to-Monitor Rules (managed by nwg-displays)
 -- -----------------------------------------------------------------------------
-hl.monitor({
-    output   = "",
-    mode     = "preferred",
-    position = "auto",
-    scale    = 1,
-})
+pcall(require, "monitors")
+pcall(require, "workspaces")
 
 -- -----------------------------------------------------------------------------
 -- Environment & Autostart
@@ -146,6 +142,7 @@ hl.bind(mainMod .. " + SHIFT + I", hl.dsp.exec_cmd("hyprctl switchxkblayout all 
 -- --- Applications & Media Controls (GNOME custom-keybindings / media-keys) ---
 hl.bind(mainMod .. " + T",         hl.dsp.exec_cmd("alacritty"))
 hl.bind(mainMod .. " + W",         hl.dsp.exec_cmd("flatpak run com.brave.Browser"))
+hl.bind(mainMod .. " + P",         hl.dsp.exec_cmd("nwg-displays"))
 hl.bind(mainMod .. " + N",         hl.dsp.exec_cmd("playerctl --player=spotify next"))
 hl.bind(mainMod .. " + SHIFT + N", hl.dsp.exec_cmd("playerctl --player=spotify previous"))
 hl.bind(mainMod .. " + SHIFT + P", hl.dsp.exec_cmd("playerctl --player=spotify play-pause"))
@@ -206,4 +203,12 @@ hl.window_rule({
     name      = "workspace-5-spotify",
     match     = { class = "^(Spotify)$" },
     workspace = "5",
+})
+
+-- Float & center nwg-displays like a settings dialog
+hl.window_rule({
+    name   = "nwg-displays-float",
+    match  = { class = "^(nwg-displays)$" },
+    float  = true,
+    center = true,
 })

@@ -1,0 +1,6 @@
+-- =============================================================================
+-- Hyprland Workspace-to-Monitor Rules (managed by nwg-displays)
+-- =============================================================================
+-- Save workspace bindings from `nwg-displays` (Super + P) to populate this file.
+-- Example:
+--   hl.workspace_rule({ workspace = "1", monitor = "eDP-1", default = true })

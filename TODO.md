@@ -126,7 +126,7 @@ Transitioning to **Hyprland** + **Noctalia v5** while keeping **GNOME** intact a
   - Noctalia v5 supports both classic `hyprland.conf` and `hyprland.lua`; once stabilized, decide whether to keep `hyprland.conf` or switch to Lua.
 - [ ] **Settings GUI fallback**:
   - Rely on Noctalia v5 panels (`noctalia msg panel-toggle control-center` / `settings-toggle`) for daily toggles (Wi-Fi, Bluetooth, audio, brightness, power profiles, wallpaper).
-  - Keep `env XDG_CURRENT_DESKTOP=GNOME gnome-control-center` accessible for deeper system settings (Printers, Network/VPN profiles, Online Accounts) and consider adding `nwg-displays` for visual monitor layout tweaks.
+  - Keep `env XDG_CURRENT_DESKTOP=GNOME gnome-control-center` accessible for deeper system settings (Printers, Network/VPN profiles, Online Accounts). (`nwg-displays` is now wired into Ansible, Stow, and `Super + P` for visual monitor/workspace management.)
 
 ### B. Autostart & Background Tasks: Why `systemd --user` Beats `cron` and `.desktop` Files
 > **Why `systemd --user` instead of `cron`:**

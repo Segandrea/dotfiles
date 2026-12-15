@@ -31,7 +31,7 @@ Each section directory has its own `README.md` with full details:
 | --------------------------------- | --------------------------------------------------------------------- |
 | [`bootstrap.sh`](bootstrap.sh)    | Entry script: installs Ansible, clones repo, runs playbook, sets up Bitwarden GitHub SSH & switches remote |
 | [`ansible/`](ansible/README.md)   | Ansible playbook, `group_vars/all.yml`, and modular roles (`fedora_base`, `packages`, `dotfiles`, `gnome`, `hyprland`) |
-| [`stow/`](stow/README.md)         | 14 GNU Stow packages (`alacritty`, `autostart`, `bash`, `fd`, `gitconfig`, `gtk`, `hypr`, `ideavim`, `nvim`, `readline`, `scripts`, `starship`, `tmux`, `vim`) |
+| [`stow/`](stow/README.md)         | 17 GNU Stow packages (`alacritty`, `autostart`, `bash`, `fd`, `gitconfig`, `gtk`, `hypr`, `ideavim`, `kitty`, `noctalia`, `nwg-displays`, `nvim`, `readline`, `scripts`, `starship`, `tmux`, `vim`) |
 | [`gnome/`](gnome/README.md)       | GNOME `dconf` settings dump (`settings.ini`)                          |
 | [`extras/`](extras/README.md)     | Non-stowed backups (`vimium-options.json`)                            |
 | [`install.bash`](install.bash)    | Legacy Bash installer (kept untouched for reference)                  |

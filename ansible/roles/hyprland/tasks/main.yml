@@ -1,14 +1,15 @@
 ---
 # Install Hyprland and Noctalia v5 (coexists alongside GNOME in GDM).
 
-- name: Enable COPR repository for Hyprland and Noctalia v5
+- name: Enable COPR repositories for Hyprland, Noctalia v5, and nwg-displays
   become: true
   community.general.copr:
-    name: "{{ hyprland_copr_repo }}"
+    name: "{{ item }}"
     state: enabled
+  loop: "{{ hyprland_copr_repos }}"
   when:
     - install_hyprland | bool
-    - hyprland_copr_repo | length > 0
+    - hyprland_copr_repos | length > 0
 
 - name: Install Hyprland, Noctalia v5, and Wayland session dependencies
   become: true

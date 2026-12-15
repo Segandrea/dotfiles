@@ -1,0 +1,14 @@
+# =============================================================================
+# Noctalia v5 Configuration
+# =============================================================================
+# Noctalia loads every *.toml file in ~/.config/noctalia/, then applies GUI
+# overrides stored in ~/.local/state/noctalia/settings.toml.
+# Validate with: noctalia config validate
+
+[theme]
+mode = "dark"
+source = "wallpaper"
+wallpaper_scheme = "m3-fruit-salad"
+
+[theme.templates]
+builtin_ids = [ "hyprland" ]
